@@ -1,32 +1,24 @@
 import { Link } from "react-router-dom";
-import teamflowLogo2x from "../../assets/logo-72.png?no-inline";
-
-const logoMaskStyle = {
-  maskImage: `url("${teamflowLogo2x}")`,
-  WebkitMaskImage: `url("${teamflowLogo2x}")`,
-  maskRepeat: "no-repeat",
-  WebkitMaskRepeat: "no-repeat",
-  maskPosition: "center",
-  WebkitMaskPosition: "center",
-  maskSize: "contain",
-  WebkitMaskSize: "contain",
-} as const;
+import BrandLockup from "./BrandLockup";
 
 export default function Brand({
   to = "/",
   onClick,
+  compact = false,
+  iconOnly = false,
 }: {
   to?: string;
   onClick?: () => void;
+  compact?: boolean;
+  iconOnly?: boolean;
 }) {
   return (
     <Link
       to={to}
       onClick={onClick}
-      className="inline-flex items-center text-base font-semibold tracking-tight text-foreground transition-colors hover:text-brand-text/80"
+      className={`inline-flex items-center font-semibold tracking-tight text-foreground transition-colors hover:text-brand-text/80 ${compact ? "text-sm" : "text-base"}`}
     >
-      <span aria-hidden="true" className="size-7 shrink-0 bg-brand-text" style={logoMaskStyle} />
-      <span>TeamflowX</span>
+      <BrandLockup compact={compact} iconOnly={iconOnly} />
     </Link>
   );
 }

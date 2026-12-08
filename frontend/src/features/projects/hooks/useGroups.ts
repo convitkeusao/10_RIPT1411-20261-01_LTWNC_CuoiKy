@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import type { KanbanTemplate } from "@/types/api-contracts";
 import { useMatch, useNavigate } from "react-router-dom";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useAppDispatch } from "@/app/hooks";
@@ -55,9 +54,16 @@ export function useGroups(enabled = true) {
   const tagQuery = useGetGroupTagsQuery(
     selectedGroupId && (tab === "members" || tab === "tags") ? selectedGroupId : skipToken,
   );
-  const invitationQuery = useGetGroupInvitationsQuery(
-    isManager && selectedGroupId && tab === "members" ? selectedGroupId : skipToken,
-  );
+  const invitationProject = isManager && selectedGroupId && tab === "members" ? selectedGroupId : skipToken;
+  const { awaitingDelivery } = groupsQuery.endpoints.getGroupInvitations.useQueryState(invitationProject, {
+    selectFromResult: ({ currentData }) => ({
+      awaitingDelivery: currentData?.some((invitation) => invitation.status === "pending" && invitation.deliveryStatus === "queued") ?? false,
+    }),
+  });
+  const invitationQuery = useGetGroupInvitationsQuery(invitationProject, {
+    pollingInterval: awaitingDelivery ? 5_000 : 0,
+    refetchOnMountOrArgChange: true,
+  });
   const members = memberQuery.currentData ?? noMembers;
   const tags = tagQuery.currentData ?? [];
   const invitations = invitationQuery.currentData ?? [];
@@ -117,14 +123,14 @@ export function useGroups(enabled = true) {
     }
   };
 
-  const createGroup = async (event: FormEvent<HTMLFormElement>, description: string, template: KanbanTemplate) => {
+  const createGroup = async (event: FormEvent<HTMLFormElement>, description: string) => {
     event.preventDefault();
     const name = groupName.trim();
     if (!name) return;
     setBusy(true);
     setError("");
     try {
-      const group = await groupsApi.create(name, description.trim() || null, template);
+      const group = await groupsApi.create(name, description.trim() || null, "blank");
       setGroups((current) => [group, ...current]);
       setGroupName("");
       setShowCreateGroup(false);
@@ -147,7 +153,7 @@ export function useGroups(enabled = true) {
         const result = await groupsApi.invite(selectedGroup.id, inviteEmail.trim(), github);
         invitationId = result.invitation.id;
       },
-      "Đã gửi lời mời.",
+      "Đã tạo lời mời.",
     );
     if (sent) setInviteEmail("");
     return invitationId;

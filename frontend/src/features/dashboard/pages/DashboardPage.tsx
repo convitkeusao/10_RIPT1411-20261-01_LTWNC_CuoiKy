@@ -1,15 +1,14 @@
 import { ConfirmationProvider } from "@/components/ui/confirmation-dialog";
 import { NotificationBox } from "@/components/ui/notification-box";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
-import { BoardLoading, LoadingRows, Skeleton } from "@/components/ui/loading-skeleton";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { BoardLoading, LoadingRows } from "@/components/ui/loading-skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useLocation, useMatch } from "react-router-dom";
 import { GroupsOverview, loadGroupDetails, roleName, useGroups } from "@/features/projects";
 import Brand from "@/components/layout/Brand";
 import SiteFooter from "@/components/layout/SiteFooter";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DashboardAccountMenu } from "@/features/dashboard";
 import { DashboardMenuTooltip } from "@/features/dashboard";
 import { DashboardSidebar } from "@/features/dashboard";
@@ -99,7 +98,7 @@ export default function DashboardPage() {
   return (
     <main
       ref={setDashboardRoot}
-      className="dashboard-page activity-grid-surface flex h-dvh flex-col overflow-hidden text-foreground"
+      className="dashboard-page flex h-dvh flex-col overflow-hidden text-foreground"
       onKeyDown={(event) => {
         if (event.key === "Escape" && menuOpen && !window.matchMedia("(min-width: 64rem)").matches) {
           setMenuOpen(false);
@@ -108,59 +107,30 @@ export default function DashboardPage() {
       }}
     >
       <ConfirmationProvider container={dashboardRoot}>
-        <header className="shrink-0 border-b border-border bg-card">
-          <div className={`flex ${showProjectOverview ? "min-h-14 flex-wrap sm:grid sm:h-14 sm:grid-cols-[minmax(max-content,1fr)_minmax(0,28rem)_minmax(max-content,1fr)]" : "h-14"} items-center justify-between gap-3 px-4 py-1.5 sm:px-5 [@media(max-height:480px)]:min-h-12`}>
-            <div className="flex shrink-0 items-center justify-self-start gap-1.5">
-              {showProjectMenu && (
-                <Button
-                  ref={menuToggleRef}
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-10 lg:hidden"
-                  aria-controls="dashboard-menu"
-                  aria-expanded={menuOpen}
-                  aria-label={menuOpen ? "Đóng menu dự án" : "Mở menu dự án"}
-                  onClick={() => setMenuOpen((open) => !open)}
-                >
-                  {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-                </Button>
-              )}
-              <Brand to="/dashboard" onClick={closeMenuOnMobile} />
-            </div>
-            {showProjectOverview && (
-              <div className="relative order-3 min-w-0 basis-full flex-1 sm:order-none sm:basis-auto">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input
-                  type="search"
-                  aria-label="Tìm dự án"
-                  placeholder="Tìm dự án…"
-                  className="pl-8"
-                  value={projectSearch}
-                  onChange={(event) => setProjectSearch(event.target.value)}
-                />
+        {!isProjectRoute && (
+          <header className="shrink-0 border-b border-border bg-card">
+            <div className="px-4 sm:px-6">
+              <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 py-2">
+                <div className="flex min-w-0 items-center">
+                  <Brand to="/dashboard" onClick={closeMenuOnMobile} />
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {!dashboardLoading && (
+                    <DashboardAccountMenu
+                      user={user}
+                      dashboardRoot={dashboardRoot}
+                      accountOpen={accountOpen}
+                      signOut={signOut}
+                      onNavigate={closeMenuOnMobile}
+                    />
+                  )}
+                </div>
               </div>
-            )}
-            <div className="ml-auto flex shrink-0 items-center justify-self-end gap-1.5">
-              {dashboardLoading ? <div aria-hidden="true" className="flex min-h-11 items-center gap-2 px-1.5">
-                <Skeleton className="size-7 shrink-0 rounded-full" />
-                <Skeleton className="hidden h-3 w-24 sm:block" />
-                <Skeleton className="size-3 shrink-0" />
-              </div> : <DashboardAccountMenu
-                user={user}
-                dashboardRoot={dashboardRoot}
-                accountOpen={accountOpen}
-                signOut={signOut}
-                onNavigate={closeMenuOnMobile}
-              />}
             </div>
-          </div>
-        </header>
+          </header>
+        )}
 
         <div className="relative flex min-h-0 w-full flex-1">
-          {pendingProject && <div aria-hidden="true" className={`hidden shrink-0 space-y-3 border-r border-sidebar-border bg-sidebar p-3 lg:block ${menuOpen ? "w-56" : "w-14"}`}>
-            {[0, 1, 2, 3].map((row) => <Skeleton key={row} className="h-8 w-full" />)}
-          </div>}
           {showProjectMenu && menuOpen && (
             <div aria-hidden="true" className="absolute inset-0 z-10 touch-none bg-black/25 lg:hidden" onClick={closeMenuOnMobile} />
           )}
@@ -169,9 +139,17 @@ export default function DashboardPage() {
               <div
                 className={`flex min-h-0 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground [@media(max-height:480px)]:py-1 ${menuOpen
                   ? "absolute inset-y-0 left-0 z-20 w-56 max-w-[85vw] p-3 shadow-sm lg:static lg:z-auto lg:max-w-none lg:shadow-none"
-                  : "hidden w-14 p-2 lg:flex"
+                  : "w-14 p-2"
                   }`}
               >
+                <div className={`flex shrink-0 ${menuOpen ? "pb-3" : "justify-center pb-2"}`}>
+                  <Brand
+                    to="/dashboard"
+                    onClick={closeMenuOnMobile}
+                    compact={!menuOpen}
+                    iconOnly={!menuOpen}
+                  />
+                </div>
                 <div id="dashboard-menu" className="min-h-0 flex-1 overflow-y-auto">
                   <DashboardSidebar
                     groupState={groupState}
@@ -186,6 +164,7 @@ export default function DashboardPage() {
                 <div className="flex shrink-0 justify-center border-t border-sidebar-border pt-2">
                   <DashboardMenuTooltip label="Mở menu" enabled={!menuOpen} container={dashboardRoot}>
                     <Button
+                      ref={menuToggleRef}
                       type="button"
                       size={menuOpen ? "sm" : "icon-sm"}
                       variant="ghost"
@@ -209,16 +188,18 @@ export default function DashboardPage() {
             tabIndex={0}
             aria-label="Nội dung Dashboard"
             className={`min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable] ${showProjectOverview
-              ? "bg-muted/40 px-4 py-5 sm:px-6 sm:py-7"
+              ? "bg-background px-4 py-4 sm:px-6 sm:py-6"
               : showBoardCanvas
                 ? "flex flex-col bg-muted"
                 : "bg-muted/30 px-4 py-5 sm:px-6 sm:py-7"
               }`}
           >
-            <Suspense fallback={showBoardCanvas ? <BoardLoading /> : <LoadingRows label="Đang tải nội dung…" />}>
+            <Suspense fallback={null}>
               {accountOpen ? (
-                dashboardLoading ? <LoadingRows label="Đang tải tài khoản…" /> : user ? <AccountPage user={user} /> : dashboardError && (
-                  <div className="mx-auto grid w-full max-w-6xl justify-items-start gap-3">
+                dashboardLoading ? <LoadingRows label="Đang tải tài khoản…" /> : user ? (
+                  <AccountPage user={user} />
+                ) : dashboardError && (
+                  <div className="mx-auto grid w-full px-4 justify-items-start gap-3 lg:max-w-6xl">
                     <h1 className="text-2xl font-semibold tracking-tight">Tài khoản</h1>
                     <p role="alert" className="text-sm text-destructive">{dashboardError}</p>
                     <Button type="button" variant="outline" onClick={retryAccount}>Thử lại</Button>
@@ -257,12 +238,12 @@ export default function DashboardPage() {
           </section>
         </div>
         {!showProjectMenu && !pendingProject && (
-          <SiteFooter />
+          <SiteFooter homeTo={user ? "/dashboard" : "/"} />
         )}
       </ConfirmationProvider>
       {error && (
         <aside aria-label="Thông báo" className="pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-40 grid justify-items-center px-4 [&>*]:pointer-events-auto">
-          <NotificationBox key={error} tone="error" message={error} autoHideMs={5000} />
+          <NotificationBox key={error} tone="error" message={error} autoHideMs={5000} squareCorners />
         </aside>
       )}
     </main>

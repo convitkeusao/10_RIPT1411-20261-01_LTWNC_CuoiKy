@@ -1,10 +1,13 @@
 import SiteFooter from "@/components/layout/SiteFooter";
 import { Link } from "react-router-dom";
+import { useGetAccountQuery } from "@/features/profile";
 
 export default function NotFoundPage() {
+  const { currentData } = useGetAccountQuery();
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <main className="activity-grid-surface flex flex-1 flex-col py-12 items-center justify-center gap-4 px-6 text-center text-foreground">
+      <main className="flex flex-1 flex-col py-12 items-center justify-center gap-4 px-6 text-center text-foreground">
         <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
           404
         </p>
@@ -19,7 +22,7 @@ export default function NotFoundPage() {
           Về trang chủ
         </Link>
       </main>
-      <SiteFooter />
+      <SiteFooter homeTo={currentData?.user ? "/dashboard" : "/"} />
     </div>
   );
 }

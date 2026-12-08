@@ -80,3 +80,21 @@ npm start
 ```
 
 Để thử đăng nhập bằng email, mở [trang đăng nhập](http://localhost:5173/auth) và lấy mã OTP từ log của worker. Xem [hướng dẫn mail worker](teamflowx-mail-worker/README.md) nếu cần cấu hình Mailjet để gửi email thật.
+
+## Tài khoản demo và dữ liệu mẫu
+
+Sau khi chạy migration, mở terminal tại thư mục `backend` và chạy lệnh sau. Script dùng `DATABASE_URL` của môi trường phát triển đã cấu hình ở trên.
+
+```sh
+npm run seed
+```
+
+Script tạo dự án **TeamflowX Demo** với một bảng Kanban, năm công việc ở các trạng thái khác nhau và ba tài khoản cùng tham gia. Khi chạy lại, script giữ dữ liệu đã có của dự án demo.
+
+| Vai trò | Email | Thao tác để thử |
+| --- | --- | --- |
+| `OWNER` | `owner@teamflowx.test` | Quản lý thành viên, cài đặt dự án và duyệt công việc. |
+| `MEMBER` | `member@teamflowx.test` | Tạo, sửa và chuyển trạng thái công việc. |
+| `VIEWER` | `viewer@teamflowx.test` | Xem dự án, bảng Kanban và chi tiết công việc. |
+
+Khởi động backend, frontend và mail worker với `NODE_ENV=development` ở worker. Nhập email tương ứng ở [trang đăng nhập](http://localhost:5173/auth), lấy mã OTP mới từ log của worker rồi mở dự án **TeamflowX Demo**. Dùng các hồ sơ trình duyệt riêng nếu muốn mở nhiều vai trò cùng lúc.

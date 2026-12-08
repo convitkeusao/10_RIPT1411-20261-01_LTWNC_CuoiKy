@@ -118,6 +118,20 @@ test("the overdue filter excludes completed tasks and treats the exact deadline 
   assert.deepEqual(selectListRows(result).map(({ task }) => task.id), [past.id]);
 });
 
+test("the upcoming filter includes completed tasks with a future deadline", () => {
+  const page = makeBoard();
+  const [task] = page.items[0].tasks;
+  task.dueDate = "2026-11-26T00:00:00Z";
+  task.isCompleted = true;
+
+  const result = selectFilteredColumns(
+    normalizeBoard(page),
+    { ...emptyFilters, deadline: "upcoming" },
+    Date.parse("2026-11-25T00:00:00Z"),
+  );
+  assert.deepEqual(selectListRows(result).map(({ task: match }) => match.id), [task.id]);
+});
+
 test("list renders only an initial window of a 500-task board", async (t) => {
   const load = await loadSource(t);
   const { default: KanbanList } = await load("features/list-view/components/KanbanList.tsx");
@@ -281,4 +295,59 @@ test("undo and redo replay a saved move through the API", async (t) => {
     { destinationColumnId: "todo", position: 2 },
     { destinationColumnId: "done", position: 0 },
   ]);
+});
+
+test("archive and restore update the board cache immediately and roll back failed requests", async (t) => {
+  const load = await loadSource(t);
+  const { store } = await load("app/store.ts");
+  const { kanbanQuery } = await load("features/board/api/kanban-query.ts");
+  const { baseApi } = await load("lib/base-api.ts");
+  const { tasksAdapter } = await load("features/board/store/cards.slice.ts");
+  const boardId = "board-a";
+  const page = makeBoard();
+  const task = page.items[0].tasks[0];
+  const pendingMutations = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const { pathname } = new URL(url);
+    if (pathname.startsWith("/tasks/a/") && init?.method === "PATCH") {
+      return new Promise((resolve) => pendingMutations.push(resolve));
+    }
+    if (pathname === "/tasks/a") return Response.json(task);
+    return Response.json(page);
+  });
+  const boardSubscription = store.dispatch(kanbanQuery.endpoints.getKanbanTasks.initiate(boardId));
+  const detailsSubscription = store.dispatch(kanbanQuery.endpoints.getTaskDetails.initiate(task.id));
+  t.after(() => {
+    boardSubscription.unsubscribe();
+    detailsSubscription.unsubscribe();
+    store.dispatch(baseApi.util.resetApiState());
+  });
+  await Promise.all([boardSubscription.unwrap(), detailsSubscription.unwrap()]);
+  const readBoard = () => kanbanQuery.endpoints.getKanbanTasks.select(boardId)(store.getState()).data;
+
+  const archive = store.dispatch(kanbanQuery.endpoints.setTaskArchived.initiate({
+    taskId: task.id, boardId, archive: true,
+  }));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(readBoard().taskIdsByColumn.todo, ["hidden", "b"]);
+  pendingMutations.shift()(Response.json({ message: "Không thể lưu trữ công việc." }, { status: 500 }));
+  await archive;
+  assert.deepEqual(readBoard().taskIdsByColumn.todo, ["a", "hidden", "b"]);
+
+  store.dispatch(kanbanQuery.util.updateQueryData("getKanbanTasks", boardId, (board) => {
+    board.taskIdsByColumn.todo = board.taskIdsByColumn.todo.filter((id) => id !== task.id);
+    tasksAdapter.removeOne(board.tasks, task.id);
+  }));
+  store.dispatch(kanbanQuery.util.updateQueryData("getTaskDetails", task.id, (draft) => {
+    draft.archivedAt = "2026-11-25T00:00:00.000Z";
+  }));
+
+  const restore = store.dispatch(kanbanQuery.endpoints.setTaskArchived.initiate({
+    taskId: task.id, boardId, archive: false,
+  }));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(readBoard().taskIdsByColumn.todo, ["a", "hidden", "b"]);
+  pendingMutations.shift()(Response.json({ message: "Không thể khôi phục công việc." }, { status: 500 }));
+  await restore;
+  assert.deepEqual(readBoard().taskIdsByColumn.todo, ["hidden", "b"]);
 });

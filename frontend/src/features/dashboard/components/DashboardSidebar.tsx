@@ -2,7 +2,7 @@ import { ChartColumn, History, LayoutDashboard, ListTodo, Settings, Tag, Users }
 import type { GroupsState } from "@/features/projects";
 import DashboardMenuTooltip from "./DashboardMenuTooltip";
 
-const row = "flex min-h-9 w-full items-center gap-3 rounded-md border-l-2 border-transparent px-2.5 text-left text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground [@media(max-height:480px)]:min-h-8 [@media(max-height:480px)]:py-1";
+const row = "flex min-h-9 w-full items-center gap-3 border-l-2 border-transparent px-2.5 text-left text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground [@media(max-height:480px)]:min-h-8 [@media(max-height:480px)]:py-1";
 
 const groupItems = [
   { tab: "boards", label: "Bảng dự án", icon: LayoutDashboard },
@@ -27,7 +27,7 @@ export default function DashboardSidebar({ groupState, portalContainer, onNaviga
 
   return (
     <aside className="min-w-0">
-      <nav aria-label="Không gian làm việc">
+      <nav aria-label="Điều hướng dự án">
         <div className="space-y-0.5 [@media(max-height:480px)]:space-y-0">
           {groupItems.map(({ tab: target, label, icon: Icon }) => (
             <DashboardMenuTooltip key={target} label={label} enabled={compact} container={portalContainer}>

@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { CircleAlert } from "lucide-react";
+import { ArrowRight, CircleAlert } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LoadingRows, LoadingSkeleton, Skeleton } from "@/components/ui/loading-skeleton";
+import { LoadingRows } from "@/components/ui/loading-skeleton";
+import { projectPath } from "@/app/project-path";
 import { useProjectMetrics } from "../hooks/useProjectMetrics";
 import type { Member } from "@/features/projects";
 import { projectPageHeader, projectPanel } from "@/features/projects";
@@ -12,6 +14,7 @@ const dateFormat = new Intl.DateTimeFormat("vi", { dateStyle: "medium", timeStyl
 export default function ProjectOverview({ projectId, members, membersLoading }: { projectId: string; members: Member[]; membersLoading?: boolean }) {
   const { metrics, waiting, error, fetching, refresh } = useProjectMetrics(projectId, members);
   const { total, completed, columnsByBoard, overdue, workload } = metrics;
+  const hasAssignedWorkload = workload.some((member) => member.open + member.completed > 0);
   const maximum = Math.max(1, ...workload.map((member) => member.open + member.completed));
   const [visibleOverdue, setVisibleOverdue] = useState(10);
 
@@ -23,18 +26,7 @@ export default function ProjectOverview({ projectId, members, membersLoading }: 
       </header>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {waiting ? (
-        fetching && <LoadingSkeleton label="Đang tải số liệu dự án…" className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[0, 1, 2, 3].map((item) => <div key={item} className={projectPanel}>
-              <Skeleton className="mb-2 h-3 w-20 max-w-full" />
-              <Skeleton className="h-7 w-12" />
-            </div>)}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-            <Skeleton className="h-36 w-full" />
-            <Skeleton className="h-36 w-full" />
-          </div>
-        </LoadingSkeleton>
+        fetching && <LoadingRows label="Đang tải số liệu dự án…" />
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -77,9 +69,14 @@ export default function ProjectOverview({ projectId, members, membersLoading }: 
             <section aria-labelledby="project-workload" className={projectPanel}>
               <h2 id="project-workload" className="text-base font-semibold">Khối lượng theo thành viên</h2>
               {membersLoading ? (
-                <div className="mt-3"><LoadingRows label="Đang tải khối lượng theo thành viên…" rows={3} compact /></div>
-              ) : workload.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">Chưa có thành viên hoặc công việc.</p>
+                <LoadingRows label="Đang tải khối lượng theo thành viên…" rows={3} compact />
+              ) : !hasAssignedWorkload ? (
+                <div className="mt-3 grid justify-items-start gap-3">
+                  <p className="text-sm text-muted-foreground">Chưa có công việc được giao để thống kê.</p>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={projectPath(projectId)}>Mở Bảng <ArrowRight aria-hidden="true" /></Link>
+                  </Button>
+                </div>
               ) : (
                 <>
                   <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">

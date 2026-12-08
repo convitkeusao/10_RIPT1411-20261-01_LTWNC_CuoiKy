@@ -17,6 +17,20 @@ const gitHubStatus = {
   failed: "Gửi thất bại",
 };
 
+const invitationStatus = {
+  pending: "Chờ chấp nhận",
+  accepted: "Đã chấp nhận",
+  revoked: "Đã thu hồi",
+  expired: "Hết hạn",
+};
+
+const emailStatus = {
+  queued: "Chờ gửi",
+  sent: "Đã gửi",
+  failed: "Gửi thất bại",
+  skipped: "Đã bỏ qua",
+};
+
 type Props = Pick<
   GroupsState,
   | "busy"
@@ -110,57 +124,69 @@ export default function GroupInvitations({
         {githubError && <p role="alert" className="text-sm text-destructive">{githubError}</p>}
       </form>
       <div className="space-y-2 border-t border-border pt-4">
-        <h3 className="mb-3 text-sm font-semibold">Lời mời đã gửi</h3>
-        {invitations.map((invitation) => (
-          <div
-            key={invitation.id}
-            className="flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2.5"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="break-all text-sm font-medium">{invitation.email}</p>
-              <p className="text-xs text-muted-foreground">
-                {invitation.acceptedAt ? "TeamflowX · Đã tham gia" : `TeamflowX · Chờ chấp nhận · Hết hạn ${formatDate(invitation.expiresAt)}`}
-              </p>
-              {invitation.githubUsername && (
-                <p className="text-xs text-muted-foreground">GitHub · @{invitation.githubUsername} · {invitation.githubStatus ? gitHubStatus[invitation.githubStatus] : "Chưa gửi"}</p>
-              )}
-              {invitation.githubError && <p className="text-xs text-destructive">{invitation.githubError}</p>}
-            </div>
-            {allowGitHub && invitation.githubUsername && (!invitation.githubStatus || invitation.githubStatus === "failed") && (
-              <Button type="button" size="sm" variant="outline" disabled={busy || openingGitHub} onClick={() => void sendToGitHub(invitation.id)}>
-                {invitation.githubStatus === "failed" ? "Thử lại GitHub" : "Gửi lời mời GitHub"}
-              </Button>
-            )}
-            {!invitation.acceptedAt && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={async () => {
-                if (await confirm({
-                  title: "Thu hồi lời mời?",
-                  description: invitation.githubUsername
-                    ? `Lời mời TeamflowX của ${invitation.email} sẽ hết hiệu lực. Quyền và lời mời trên repo được quản lý trong GitHub.`
-                    : `${invitation.email} sẽ không thể dùng lời mời này để tham gia dự án.`,
-                  actionLabel: "Thu hồi",
-                })) {
-                  void runMutation(
-                    () =>
-                      groupsApi.revokeInvitation(
-                        selectedGroup.id,
-                        invitation.id,
-                      ),
-                    "Đã thu hồi lời mời.",
-                  );
-                }
-              }}
+        <h3 className="mb-3 text-sm font-semibold">Lịch sử lời mời</h3>
+        {invitations.map((invitation) => {
+          const status = invitation.status ?? (invitation.acceptedAt ? "accepted" : "pending");
+          const isPending = status === "pending";
+          const canSendToGitHub = allowGitHub && invitation.githubUsername
+            && (isPending || status === "accepted")
+            && (!invitation.githubStatus || invitation.githubStatus === "failed");
+
+          return (
+            <div
+              key={invitation.id}
+              className="flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2.5"
             >
-              Thu hồi
-            </Button>
-            )}
-          </div>
-        ))}
+              <div className="min-w-0 flex-1">
+                <p className="break-all text-sm font-medium">{invitation.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  TeamflowX · {invitationStatus[status]}
+                  {isPending && ` · Hết hạn ${formatDate(invitation.expiresAt)}`}
+                </p>
+                {invitation.deliveryStatus && (
+                  <p className={invitation.deliveryStatus === "failed" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                    Email · {emailStatus[invitation.deliveryStatus]}
+                  </p>
+                )}
+                {invitation.githubUsername && (
+                  <p className="text-xs text-muted-foreground">
+                    GitHub · @{invitation.githubUsername} · {invitation.githubStatus ? gitHubStatus[invitation.githubStatus] : "Chưa gửi"}
+                  </p>
+                )}
+                {invitation.githubError && <p className="text-xs text-destructive">{invitation.githubError}</p>}
+              </div>
+              {canSendToGitHub && (
+                <Button type="button" size="sm" variant="outline" disabled={busy || openingGitHub} onClick={() => void sendToGitHub(invitation.id)}>
+                  {invitation.githubStatus === "failed" ? "Thử lại GitHub" : "Gửi lời mời GitHub"}
+                </Button>
+              )}
+              {isPending && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await confirm({
+                      title: "Thu hồi lời mời?",
+                      description: invitation.githubUsername
+                        ? `Lời mời TeamflowX của ${invitation.email} sẽ hết hiệu lực. Quyền và lời mời trên repo được quản lý trong GitHub.`
+                        : `Lời mời tham gia dự án của ${invitation.email} sẽ hết hiệu lực.`,
+                      actionLabel: "Thu hồi",
+                    })) {
+                      void runMutation(
+                        () => groupsApi.revokeInvitation(selectedGroup.id, invitation.id),
+                        "Đã thu hồi lời mời.",
+                      );
+                    }
+                  }}
+                >
+                  Thu hồi
+                </Button>
+              )}
+            </div>
+          );
+        })}
         {!invitations.length && (
           <p className="rounded-md bg-muted px-3 py-4 text-center text-sm text-muted-foreground">
             Chưa có lời mời nào.

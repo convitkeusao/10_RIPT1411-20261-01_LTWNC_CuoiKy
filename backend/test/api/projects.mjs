@@ -37,9 +37,14 @@ export async function checkProjects(t, api, root, owner, member, providers) {
 
   const invitations = path + '/invitations';
   const cancel = await http.post(invitations, { email: 'cancel@example.test' });
-  assert.ok((await http.get(invitations)).some(item => item.id === cancel.invitation.id));
+  const other = await http.post(invitations, { email: 'other@example.test' });
+  const pendingInvitations = await http.get(invitations);
+  assert.equal(pendingInvitations.find(item => item.id === cancel.invitation.id)?.status, 'pending');
+  assert.equal(pendingInvitations.find(item => item.id === other.invitation.id)?.deliveryStatus, 'queued');
   await http.delete(invitations + '/' + cancel.invitation.id);
-  assert.deepEqual(await http.get(invitations), []);
+  const history = await http.get(invitations);
+  assert.equal(history.find(item => item.id === cancel.invitation.id)?.status, 'revoked');
+  assert.equal(history.find(item => item.id === other.invitation.id)?.status, 'pending');
 
   async function accept(invitation) {
     const token = await api.invitationToken(invitation.id);
@@ -76,7 +81,9 @@ export async function checkProjects(t, api, root, owner, member, providers) {
   assert.equal((await http.get('/boards/' + board.id + '/columns')).length, 3);
   await http.delete(target);
   assert.equal(await getMember(), undefined);
-  await accept((await http.post(invitations, { email: member.user.email })).invitation);
+  const reinvitation = (await http.post(invitations, { email: member.user.email })).invitation;
+  await accept(reinvitation);
+  assert.equal((await http.get(invitations)).find(item => item.id === reinvitation.id)?.status, 'accepted');
   await http.post(path + '/transfer-ownership', { newOwnerId: member.user.id });
   assert.equal((await member.http.get(path)).role, 'OWNER');
   assert.equal((await http.get(path)).role, 'MEMBER');

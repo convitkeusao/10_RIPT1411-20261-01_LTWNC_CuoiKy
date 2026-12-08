@@ -8,13 +8,12 @@ import { useGetAccountQuery } from "@/features/profile";
 import NotFoundPage from "../pages/NotFoundPage";
 import { projectRoute } from "./project-path";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { LoadingSkeleton, Skeleton } from "@/components/ui/loading-skeleton";
 import RouteErrorBoundary from "./RouteErrorBoundary";
 
-const AuthPage = lazy(loadAuthPage);
 const LandingPage = lazy(loadLandingPage);
 const DashboardPage = lazy(loadDashboardPage);
 const InvitationPage = lazy(loadInvitationPage);
+const AuthPage = lazy(loadAuthPage);
 
 function LegacyProjectRedirect() {
   const { pathname, search, hash } = useLocation();
@@ -44,25 +43,12 @@ function LegacyAuthRedirect() {
   return <Navigate replace to={{ pathname: "/auth", search, hash }} />;
 }
 
-function RouteLoading() {
-  return (
-    <div className="min-h-dvh bg-background">
-      <LoadingSkeleton label="Đang tải trang…" className="mx-auto grid max-w-6xl gap-4 px-4 py-6 sm:px-6">
-        <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-3 w-56 max-w-full" />
-        <Skeleton className="h-36 w-full" />
-      </LoadingSkeleton>
-    </div>
-  );
-}
-
 function AuthRoute() {
   useDocumentTitle("Đăng nhập");
-  const { currentData, isFetching, isSuccess } = useGetAccountQuery(undefined, {
+  const { currentData, isSuccess } = useGetAccountQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
 
-  if (isFetching) return <RouteLoading />;
   if (isSuccess && currentData?.user) return <Navigate replace to="/dashboard" />;
   return <AuthPage />;
 }
@@ -76,7 +62,7 @@ export default function AppRouter() {
   return (
     <BrowserRouter>
       <RouteErrorBoundary>
-        <Suspense fallback={<RouteLoading />}>
+        <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<LandingRoute />} />
             <Route path="/home" element={<LandingRoute />} />
@@ -85,12 +71,10 @@ export default function AppRouter() {
             <Route path="/register" element={<LegacyAuthRedirect />} />
             <Route path="/auth/callback" element={<TitledPage title="Xác thực đăng nhập"><AuthPage mode="callback" /></TitledPage>} />
             <Route path="/auth/mfa" element={<TitledPage title="Xác thực hai bước"><AuthPage mode="mfa" /></TitledPage>} />
-            <Route element={<DashboardPage />}>
-              <Route path="/dashboard" />
-              <Route path={projectRoute} />
-              <Route path="/account" />
-              <Route path="/settings" />
-            </Route>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path={projectRoute} element={<DashboardPage />} />
+            <Route path="/account" element={<DashboardPage />} />
+            <Route path="/settings" element={<DashboardPage />} />
             <Route path="/my-tasks" element={<Navigate replace to="/dashboard" />} />
             <Route path="/dashboard/:groupId" element={<LegacyProjectRedirect />} />
             <Route path="/groups/*" element={<LegacyProjectRedirect />} />

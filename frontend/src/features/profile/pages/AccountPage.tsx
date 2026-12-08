@@ -40,7 +40,7 @@ export default function AccountPage({
 
   return (
     <div className="flex min-h-full w-full flex-col">
-      <div className="mx-auto grid w-full max-w-6xl min-w-0 flex-1 content-start gap-4 md:items-start md:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-6">
+      <div className="mx-auto grid w-full min-w-0 flex-1 content-start gap-4 px-4 md:items-start md:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-6 lg:max-w-6xl">
         <header className="md:col-span-2">
           <h1 className="text-2xl font-semibold tracking-tight">Tài khoản</h1>
           <p className="mt-1 text-sm text-muted-foreground">Quản lý hồ sơ, bảo mật và thiết bị đã đăng nhập.</p>

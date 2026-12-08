@@ -29,6 +29,8 @@ export type Invitation = {
   expiresAt: string;
   invitedBy: { fullName: string };
   acceptedAt?: string | null;
+  status?: "pending" | "accepted" | "revoked" | "expired";
+  deliveryStatus?: "queued" | "sent" | "failed" | "skipped" | null;
   githubUsername?: string | null;
   githubStatus?: "sent" | "access_granted" | "failed" | null;
   githubError?: string | null;

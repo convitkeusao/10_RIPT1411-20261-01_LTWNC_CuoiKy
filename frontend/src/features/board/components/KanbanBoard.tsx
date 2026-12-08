@@ -3,7 +3,6 @@ import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortabl
 import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { NotificationBox } from "@/components/ui/notification-box";
 import { useNotification } from "@/app/providers/useNotification";
-import ActivityGridBackground from "@/components/ui/activity-grid-background";
 import { Archive, Check, Columns3, List, LoaderCircle, Lock, LockOpen, MoreHorizontal, Plus, Redo2, Undo2, X } from "lucide-react";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -101,7 +100,7 @@ export default function KanbanBoard({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     taskOpener.current = opener;
     setSelectedTask({ id, portalContainer: opener?.closest("main") ?? null });
-  }, []);
+  }, [setSelectedTask]);
   const { dragging, isDragging, reduceMotion, columnIds, showReorderHandle, canReorder, sensors, startDrag, cancelDrag, finishDrag } = useBoardDrag({
     boardId, groupId, boardColumns, columnOptions, canEdit, columnsLocked, busy,
     savingTaskMoves, archiveTask, archiveRequest, reorderColumns, columnOrder, columnLock, columnCreation,
@@ -142,7 +141,7 @@ export default function KanbanBoard({
             <Button type="button" size="xs" variant="ghost" className={view === "list" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"} aria-pressed={view === "list"} disabled={isDragging} onClick={() => { setShowArchive(false); setView("list"); }}><List aria-hidden="true" /> Danh sách</Button>
             <Button type="button" size="xs" variant="ghost" className={view === "archive" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"} aria-pressed={view === "archive"} disabled={isDragging} onClick={openArchive}><Archive aria-hidden="true" /> Lưu trữ</Button>
           </div>
-          {canEdit && view !== "archive" && columnName === null && (
+          {canEdit && view !== "archive" && boardColumns.length > 0 && columnName === null && (
               <Button type="button" size="sm" disabled={isDragging || columnOrder.isLoading} onClick={() => setColumnName("")}>
                 <Plus aria-hidden="true" /> Thêm cột
               </Button>
@@ -193,13 +192,25 @@ export default function KanbanBoard({
       {canEdit && (columnLock.error || columnOrder.error) && <p role="alert" className="px-3 py-2 text-sm text-destructive">{queryErrorMessage(columnLock.error ?? columnOrder.error)}</p>}
       {archiveRequest.error && <p role="alert" className="px-3 py-2 text-sm text-destructive">{queryErrorMessage(archiveRequest.error)}</p>}
       <span role="status" className="sr-only">{columnOrder.isLoading || savingTaskMoves ? "Đang lưu thứ tự trên bảng." : ""}</span>
-      {!error && total === 0 && filters.search.trim() && view === "board" && (
+      {!error && boardColumns.length > 0 && total === 0 && filters.search.trim() && view === "board" && (
         <p role="status" className="px-3 py-2 text-sm text-muted-foreground">Không tìm thấy công việc phù hợp.</p>
       )}
       {view === "archive" ? <ArchivedTasks boardId={boardId} onOpen={openTask} /> : unavailable ? (
         <div className="p-4"><Button type="button" variant="outline" onClick={retryTasks}>Thử lại</Button></div>
       ) : view === "list" ? (
         <KanbanList columns={boardColumns} now={now} onOpenTask={openTask} />
+      ) : boardColumns.length === 0 ? (
+        <div className="flex min-h-48 flex-1 items-start justify-start px-4 py-4">
+          <div className="grid max-w-md justify-items-start gap-2">
+            <h2 className="text-base font-semibold">Bảng chưa có cột nào</h2>
+            <p className="text-sm text-muted-foreground">Thêm cột đầu tiên để bắt đầu sắp xếp công việc.</p>
+            {canEdit && columnName === null && (
+              <Button type="button" size="sm" className="mt-1" onClick={() => setColumnName("")}>
+                <Plus aria-hidden="true" /> Thêm cột đầu tiên
+              </Button>
+            )}
+          </div>
+        </div>
       ) : (
       <DndContext
         accessibility={dragAccessibility}
@@ -209,13 +220,8 @@ export default function KanbanBoard({
         onDragCancel={cancelDrag}
         onDragEnd={finishDrag}
       >
-        <div className={`relative isolate flex min-h-48 flex-1 ${isDragging ? "cursor-grabbing" : ""}`}>
-          <ActivityGridBackground
-            className="activity-grid-background--canvas"
-            trackPointerOnParent={!isDragging}
-            showTopline={false}
-          />
-          <div className="relative z-10 flex min-h-48 min-w-0 flex-1 items-start gap-3 overflow-x-auto px-3 py-4 sm:px-4">
+        <div className={`flex min-h-48 flex-1 items-start justify-start ${isDragging ? "cursor-grabbing" : ""}`}>
+          <div className="flex min-h-48 min-w-0 flex-1 items-start justify-start gap-3 overflow-x-auto px-3 py-4 sm:px-4">
             <SortableContext items={columnIds} strategy={horizontalListSortingStrategy}>
             {boardColumns.map((column) => (
               <KanbanColumn

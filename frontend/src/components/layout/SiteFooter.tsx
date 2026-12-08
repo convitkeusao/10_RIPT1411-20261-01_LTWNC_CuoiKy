@@ -1,29 +1,17 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
+import TeamflowWorm from "@/components/layout/TeamflowWorm";
 
-const links = [
-  { label: "Tính năng", hash: "features" },
-  { label: "Câu hỏi thường gặp", hash: "faq" },
-];
-
-export default function SiteFooter() {
-  const { pathname } = useLocation();
-  const landingPath = pathname === "/" || pathname === "/home" ? "" : "/";
-
+export default function SiteFooter({ homeTo }: { homeTo: string }) {
   return (
     <footer className="shrink-0 border-t border-border bg-card px-4 sm:px-6">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 text-sm text-muted-foreground">
-        <Link to="/" className="inline-flex min-h-10 items-center hover:text-foreground" aria-label="TeamflowX — Trang chủ">
-          TeamflowX <span className="ml-2">© {new Date().getFullYear()}</span>
+      <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-center py-2">
+        <Link
+          to={homeTo}
+          aria-label="Về trang chính"
+          className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <TeamflowWorm className="block h-auto w-20 sm:w-24" />
         </Link>
-        <nav aria-label="Điều hướng cuối trang">
-          <ul className="flex flex-wrap gap-x-5">
-            {links.map(({ label, hash }) => (
-              <li key={hash}>
-                <a className="inline-flex min-h-10 items-center hover:text-foreground" href={`${landingPath}#${hash}`}>{label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </div>
     </footer>
   );

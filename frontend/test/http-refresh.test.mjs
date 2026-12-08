@@ -57,6 +57,26 @@ test("HTTP and RTK Query keep the NestJS status, code and validation details", a
   assert.deepEqual(result.error, { status: 403, message: details[0], code: "TOTP_REQUIRED", details });
 });
 
+test("aborting a user lookup does not start a session refresh", async (t) => {
+  const load = await loadSource(t);
+  const { api } = await load("lib/http.ts");
+  const fetchBefore = globalThis.fetch;
+  t.after(() => { globalThis.fetch = fetchBefore; });
+  let requests = 0;
+  globalThis.fetch = async (_url, { signal }) => {
+    requests++;
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  };
+  const controller = new AbortController();
+  const request = api("/users/me", { signal: controller.signal });
+  controller.abort();
+
+  await assert.rejects(request, (error) => error.name === "AbortError");
+  assert.equal(requests, 1);
+});
+
 test("HTTP reports invalid successful JSON while preserving no-content and HTTP failures", async (t) => {
   const load = await loadSource(t);
   const { api } = await load("lib/http.ts");
