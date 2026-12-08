@@ -9,7 +9,7 @@ TeamflowX gồm một API NestJS, một ứng dụng web React và một worker 
 - Redis nếu cần thử đăng nhập OTP qua email hoặc các luồng gửi mail.
 
 ```sh
-git clone https://github.com/convitkeusao/teamflow.git
+git clone https://github.com/convitkeusao/10_RIPT1411-20261-01_LTWNC_CuoiKy.git teamflow
 cd teamflow
 ```
 
