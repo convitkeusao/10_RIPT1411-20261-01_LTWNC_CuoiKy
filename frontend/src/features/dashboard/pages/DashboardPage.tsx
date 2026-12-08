@@ -14,12 +14,12 @@ import { DashboardAccountMenu } from "@/features/dashboard";
 import { DashboardMenuTooltip } from "@/features/dashboard";
 import { DashboardSidebar } from "@/features/dashboard";
 import { useDashboard } from "@/features/dashboard";
-import "@/features/dashboard/styles/dashboard.css";
+import "../styles/dashboard.css";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { loadMyTasksPage, useDueSoonNotification } from "@/features/my-tasks";
 import { projectRoute } from "@/app/project-path";
+import { loadAccountPage } from "@/features/profile";
 
-const loadAccountPage = () => import("@/features/profile/pages/AccountPage");
 const AccountPage = lazy(loadAccountPage);
 const GroupDetails = lazy(loadGroupDetails);
 const MyTasksPage = lazy(loadMyTasksPage);

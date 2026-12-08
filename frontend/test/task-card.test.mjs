@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "./spec-runner.mjs";
 import { createElement } from "react";
+import { Provider } from "react-redux";
+import { MemoryRouter } from "react-router-dom";
 import { JSDOM } from "jsdom";
 import { loadSource, makeBoard } from "./kanban-fixture.mjs";
 
@@ -19,7 +21,7 @@ test("task card displays metadata and opens details only from the pencil button"
       else Reflect.deleteProperty(globalThis, key);
     }
   });
-  for (const key of ["window", "document", "navigator", "HTMLElement", "Node", "MutationObserver"]) {
+  for (const key of ["window", "document", "navigator", "HTMLElement", "HTMLInputElement", "Node", "NodeFilter", "MutationObserver", "CustomEvent", "getComputedStyle"]) {
     globals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, value: key === "window" ? dom.window : dom.window[key] });
   }
@@ -60,4 +62,48 @@ test("task card displays metadata and opens details only from the pencil button"
   assert.ok(card.getByText("Đã hoàn thành"));
   await user.click(card.getByRole("button", { name: `Mở chi tiết ${task.title}` }));
   assert.deepEqual(opened, [task.id, task.id]);
+
+  const openTask = { ...task, isCompleted: false };
+  const deadline = Date.parse(openTask.dueDate);
+  card.rerender(createElement(KanbanTaskCard, { task: openTask, now: deadline, onOpen }));
+  assert.equal(card.container.querySelector("time").hasAttribute("aria-label"), false);
+  card.rerender(createElement(KanbanTaskCard, { task: openTask, now: deadline + 1, onOpen }));
+  assert.match(card.container.querySelector("time").getAttribute("aria-label"), /^Quá hạn:/);
+
+  const { store } = await load("app/store.ts");
+  const { baseApi } = await load("lib/base-api.ts");
+  const { NotificationProvider } = await load("app/providers/NotificationProvider.tsx");
+  const { ConfirmationProvider } = await load("components/ui/confirmation-dialog.tsx");
+  const { default: TaskDetailsDialog } = await load("features/board/components/TaskDetailsDialog.tsx");
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    store.dispatch(baseApi.util.resetApiState());
+  });
+  globalThis.fetch = async (url) => {
+    const { pathname } = new URL(url, "http://localhost");
+    if (pathname.endsWith(`/tasks/${task.id}`)) return Response.json(openTask);
+    if (pathname.endsWith("/checklist")) return Response.json({ items: [], totalItems: 0, completedItems: 0, progress: 0 });
+    if (pathname.endsWith("/comments")) return Response.json({ items: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+    return Response.json({ message: "Not Found" }, { status: 404 });
+  };
+  const dialog = rtl.render(createElement(Provider, { store },
+    createElement(MemoryRouter, {},
+      createElement(NotificationProvider, {},
+        createElement(ConfirmationProvider, { container: null },
+          createElement(TaskDetailsDialog, {
+            taskId: task.id,
+            boardId: "board-a",
+            groupId: "project-a",
+            canEdit: false,
+            onClose: () => dialog.unmount(),
+            returnFocus: () => detailsButton.focus(),
+          }),
+        ),
+      ),
+    ),
+  ));
+  assert.ok(await dialog.findByRole("dialog", { name: task.title }));
+  await user.keyboard("{Escape}");
+  await rtl.waitFor(() => assert.equal(dom.window.document.activeElement, detailsButton));
 });

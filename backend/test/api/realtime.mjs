@@ -31,6 +31,15 @@ export async function checkRealtime(api, { http, user }) {
     await receive('0');
     socket.send('40');
     await receive('40');
+
+    socket.send('423["board:join",{"boardId":"invalid"}]');
+    const invalidAck = JSON.parse((await receive('433')).slice(3));
+    assert.deepEqual(invalidAck, [{ success: false, message: 'Board ID không hợp lệ.' }]);
+
+    socket.send('42["board:leave",{"boardId":"invalid"}]');
+    const [, invalidEvent] = JSON.parse((await receive('42["exception",')).slice(2));
+    assert.deepEqual(invalidEvent, { status: 'error', message: 'Board ID không hợp lệ.' });
+
     await boardEvent('board:join', 1);
     const task = await http.post(path + '/tasks', { title: 'Pushed over WebSocket', columnId: column.id });
     const frame = await receive('42["board:task:created",');
